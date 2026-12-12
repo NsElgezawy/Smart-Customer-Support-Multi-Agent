@@ -52,11 +52,10 @@ tmp/
 temp/
 
 # ---------------------------------------------------------------------------
-# Rights-restricted source documents & extracted policy content
-# (originals and derived chunks are kept locally, not redistributed)
+# Policy sources & processed outputs
+# Intentionally tracked in this PRIVATE repository as requested.
+# Other secrets/credentials above remain excluded.
 # ---------------------------------------------------------------------------
-data/policies/
-data/processed/
 
 # ---------------------------------------------------------------------------
 # Vector indexes / model artifacts (future stages)
