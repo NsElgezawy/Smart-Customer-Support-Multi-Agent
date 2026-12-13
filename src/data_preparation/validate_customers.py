@@ -124,5 +124,5 @@ P(f"| shipping_date | {mv['shipping_date']:,} | in-store, processing, cancelled 
 P("\n## 4. Designed edge cases (`scenario_tag`)\n"); P("| scenario_tag | Rows |\n|---|---|")
 for t, n in tags.items(): P(f"| {t} | {n} |")
 P(f"| **Total** | **{len(E)}** |\n| standard (sampled) | {len(df) - len(E):,} |")
-open("reports/customers_validation_report.md", "w").write("\n".join(L) + "\n")
+open("data/customers/customers_validation_report.md", "w").write("\n".join(L) + "\n")
 print("\n".join(f"{'PASS' if o else 'FAIL'}  {n}  {d}" for n, o, d in res))
