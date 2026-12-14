@@ -17,8 +17,50 @@ META_PATH = INDEX_DIR / "policy_meta.json"
 MODEL_NAME = "BAAI/bge-m3"  # Arabic + English queries
 
 
+def _is_app_control_block(exc: ImportError) -> bool:
+    return "application control" in str(exc).lower()
+
+
+def _install_sklearn_fallback() -> None:
+    """Keep sentence-transformers importable when Windows Application Control
+    blocks scikit-learn's compiled helper.
+
+    sentence_transformers imports sklearn.metrics for its cosine helpers, and
+    sklearn eagerly loads ``sklearn.metrics.cluster._expected_mutual_info_fast``.
+    Smart App Control / WDAC on some machines refuses to load that unsigned
+    ``.pyd``. This project never calls ``adjusted_mutual_info_score``, so a
+    pure-Python placeholder is enough to let the rest of sklearn import.
+    """
+    import sys
+    import types
+
+    # A failed import can leave half-initialised packages behind; drop them so
+    # the retry starts from a clean state.
+    for mod in list(sys.modules):
+        if mod == "sklearn" or mod.startswith("sklearn.") or \
+           mod == "sentence_transformers" or mod.startswith("sentence_transformers."):
+            del sys.modules[mod]
+
+    name = "sklearn.metrics.cluster._expected_mutual_info_fast"
+    stub = types.ModuleType(name)
+
+    def expected_mutual_information(contingency, n_samples):
+        raise NotImplementedError(
+            "_expected_mutual_info_fast is blocked by Windows Application "
+            "Control; adjusted_mutual_info_score is unavailable on this machine")
+
+    stub.expected_mutual_information = expected_mutual_information
+    sys.modules[name] = stub
+
+
 def load_model(name: str = MODEL_NAME):
-    from sentence_transformers import SentenceTransformer
+    try:
+        from sentence_transformers import SentenceTransformer
+    except ImportError as exc:
+        if not _is_app_control_block(exc):
+            raise
+        _install_sklearn_fallback()
+        from sentence_transformers import SentenceTransformer
     return SentenceTransformer(name)
 
 

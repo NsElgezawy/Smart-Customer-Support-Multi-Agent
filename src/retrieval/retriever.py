@@ -30,7 +30,7 @@ class PolicyRetriever:
         if not query or not query.strip() or k < 1:
             return []
         scores, rows = self.index.search(
-            encode(self.model, [query.strip()], "") )
+            encode(self.model, [query.strip()], ""), k)
         results = []
         for score, row in zip(scores[0], rows[0]):
             if row < 0 or (min_score is not None and score < min_score):
