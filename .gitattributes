@@ -1,0 +1,10 @@
+# Store binary documents byte-for-byte (no line-ending conversion)
+*.pdf  binary
+*.docx binary
+*.xlsx binary
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+
+# Processed data
+*.jsonl text eol=lf
