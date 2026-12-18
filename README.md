@@ -170,6 +170,65 @@ T5 (refunds for sale items) and T7 (store office address) are not answered by th
 
 This is a small development set that was also used to choose the model and `k`, so it is not an independent evaluation.
 
+The integration uses the Python standard library. There is no additional
+orchestration framework, LLM API key, model training, or new dependency.
+
+## Files
+
+| File | Purpose |
+| --- | --- |
+| `src/state.py` | TypedDict schemas; the shared state and result fields |
+| `src/integration_guardrails.py` | Input types, agent output contract, conditional routing, safe fallback |
+| `src/pipeline.py` | Single entry point; runs all five agents in order |
+| `run_support.py` | Small single-complaint terminal demo |
+| `tests/test_system_integration.py` | Standalone orchestration tests and actual agent smoke tests |
+
+## 1. Define shared state and schemas
+
+A shared Python dictionary begins with `complaint`, `order_id` and
+`customer_id`. Each agent reads the previous output and adds its own key.
+`TypedDict` documents the schema without imposing external dependencies.
+`merge_output()` checks the expected key and essential types at runtime.
+The pipeline owns the result fields: `valid`, `status`, `action`,
+`final_response`, `needs_human`, `requires_human_approval`, `error`,
+`routing_reason` and `completed_agents`.
+
+## 2. Connect agents
+
+```text
+Validate input
+    -> ComplaintAnalyzer    -> analysis
+    -> CustomerContextAgent -> context
+    -> PolicyResearchAgent  -> evidence
+    -> ResolutionAgent      -> resolution
+    -> ResponseValidator    -> validation
+    -> Route result and return shared state
+```
+
+The existing `build_agents()` supplies the five agents. The pipeline uses a
+plain loop: `result = agent.run(state)`, then merges the expected output.
+The normal path keeps the existing strict FAISS retriever and cached agents.
+The existing optional LLM budget is limited to four calls per complaint and reset
+for each request; cached requests are serialized to protect that shared budget.
+
+## 3. Conditional handling and guardrails
+
+| status | meaning | UI behavior |
+| --- | --- | --- |
+| `invalid_input` | Input rejected before any agent or model loads | Show `error` |
+| `success` | Validator passed and no handoff is needed | Show the checked draft for human approval |
+| `handoff` | Validated reply, but needs a human to follow up | Show the checked draft and flag for follow-up |
+| `blocked` | Validator blocked the draft or integration detected conflicting/incomplete routing | Show safe fallback only; flag for human follow-up |
+| `error` | Initialization, schema or agent failed | Show error/safe fallback; no unverified customer reply |
+
+The pipeline does not stop at incomplete evidence: the Resolution Agent and
+Response Validator need to run to produce a useful, honest reply or fallback.
+Partial/insufficient evidence, unresolved customer/order lookup, override attempts
+and escalation requests cannot take the unqualified **send** route.
+If the validator already requests human follow-up, a checked reply and its citations
+are preserved. If a required handoff is missing or the flags conflict, the pipeline
+blocks that reply and replaces it with a safe fixed message.
+
 ---
 
 ## Technologies
