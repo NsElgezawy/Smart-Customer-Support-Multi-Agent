@@ -170,6 +170,8 @@ T5 (refunds for sale items) and T7 (store office address) are not answered by th
 
 This is a small development set that was also used to choose the model and `k`, so it is not an independent evaluation.
 
+---
+### System Integration
 The integration uses the Python standard library. There is no additional
 orchestration framework, LLM API key, model training, or new dependency.
 
