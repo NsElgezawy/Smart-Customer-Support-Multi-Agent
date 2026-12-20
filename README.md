@@ -1,267 +1,146 @@
-# Smart Customer Support — Multi-Agent
+# Smart Customer Support & Complaint Manager
 
-Multi-agent customer support system using Retrieval-Augmented Generation (RAG) to analyze complaints and generate evidence-based response drafts.
+**VELORA Support Desk** turns an English or Egyptian Arabic complaint into a cited **draft** for a human reviewer. VELORA is a fictional retailer for this academic demo. All order and customer records are **synthetic**. The reference policies come from the ZARA Egypt Help Center; citations retain their original titles and links. The application cannot send messages, issue refunds, cancel orders or open service tickets.
 
-This repository currently contains **Phase 1 (Data Preparation)** and **Phase 2 (Retrieval)**: the data foundation, the deterministic policy-processing pipeline, and embedding-based policy search with citations. Agents and the user interface are **not** implemented yet.
+[Evaluation results](docs/Evaluation_Results.md) · [Presentation script and screenshots](docs/demos/DEMO_SCRIPT.md) · [Stage 5 audit](docs/Stage5_Audit.md)
 
----
+## Quick start
 
-## Overview
+Use **64-bit Python 3.12** (tested with 3.12.3 on Windows). Start in the repository root. There is no required API key. The first installation needs internet access for packages. The first valid request also needs the `BAAI/bge-m3` weights unless already cached.
 
-The goal is a support assistant that, given a customer complaint, retrieves the relevant official policy evidence and produces a **traceable, evidence-based response draft** rather than a free-form guess. Responses must cite the policy section and page they rely on.
+**Required local files:** `data/customers/customers.csv` is versioned. Supply a matching `data/index/policy.faiss` and `data/index/policy_meta.json`, or [build them](#build-the-index). For the entire test suite also supply `data/processed/policy_chunks.jsonl` from the same build. A checkout without these artifacts can open the UI but cannot generate policy-backed drafts.
 
-The project uses **ZARA Egypt** as a case study. Policy knowledge is drawn from the official ZARA Egypt Help Center, and order/customer records are **synthetic**.
-
----
-
-## Project Status
-
-| Phase | Scope | Status |
-|---|---|---|
-| 1. Data Preparation | Policy sourcing, synthetic order dataset, PDF extraction & chunking | **Completed** |
-| 2. Retrieval | Embeddings, FAISS vector index, top-k retrieval with citations | **Completed** (see limitations) |
-| 3. RAG / Agents | Multi-agent orchestration | Pending |
-| 4. Interface | Streamlit application | Pending |
-| 5. Evaluation | Retrieval and response-quality evaluation | Pending |
-
-> The immediate next step is the multi-agent layer, which consumes the retriever. Agent development and the Streamlit interface have not started.
-
----
-
-## Architecture
-
-### Implemented (Phases 1-2)
-
-```
-Official policy PDFs ──► PyMuPDF extraction ──► noise cleaning ──► section/FAQ chunking ──► traceable JSONL chunks
-Synthetic reference  ──► order generation     ──► validation
-JSONL chunks         ──► bge-m3 embeddings    ──► FAISS index ──► top-k passages + citations
-```
-
-- **Policy pipeline** (`src/processing/process_policies.py`): deterministic, no LLM. Extracts text page by page, removes website chrome (navigation, headers/footers, timestamps, tracking URLs), chunks by meaningful sections, keeps each FAQ question with its answer, and records source file, URL, and page for every chunk.
-- **Dataset pipeline** (`src/data_preparation/`): generates and validates a synthetic ZARA Egypt order/customer dataset.
-- **Retrieval** (`src/retrieval/`): embeds the chunks, stores them in a FAISS index, and returns the best passages with their source file, page, section, and URL.
-
-### Planned (not implemented)
-
-```
-Customer complaint
-      │
-      ▼
-Complaint Analyzer ──► Evidence Retriever (embeddings + FAISS) ──► Response Drafter
-      │                          │                                    │
-      └──────────────► Orchestrator ◄──────────────────────────────────┘
-                                 │
-                                 ▼
-                    Policy/Guardrail Validator
-                                 │
-                                 ▼
-                 Evidence-based response draft (with citations)
-```
-
-Planned components:
-
-1. **Multi-agent layer** — complaint analysis, evidence retrieval, response drafting, and policy-compliance validation.
-2. **Interface** — a Streamlit app for submitting complaints and reviewing drafts with citations.
-
----
-
-## Repository Structure
-
-```
-.
-├── README.md
-├── requirements.txt
-├── requirements-retrieval.txt
-├── .gitignore
-├── src/
-│   ├── data_preparation/
-│   │   ├── generate_customers.py        # synthetic order/customer generation
-│   │   └── validate_customers.py        # dataset integrity validation
-│   ├── processing/
-│   │   └── process_policies.py          # PDF extraction, cleaning, chunking
-│   └── retrieval/
-│       ├── build_index.py               # embeddings + FAISS index
-│       └── retriever.py                 # search with citations
-├── tests/
-│   ├── questions.py                     # test questions and expected evidence
-│   ├── run_questions.py                 # print results and scores
-│   ├── test_retrieval.py                # pytest checks
-│   └── compare_models.py                # compare embedding models
-├── data/
-│   └── customers/
-│       ├── customers.csv                # 25,000 synthetic orders
-│       └── customers_validation_report.md
-└── docs/
-    └── Smart_Customer_Support_Data_Preparation_Report.docx
-```
-
-**intentionally not tracked** (see `.gitignore`):
-
-- `data/policies/` — original ZARA PDFs (redistribution rights not confirmed).
-- `data/processed/` — extracted policy content (`policy_chunks.jsonl`), same rights concern.
-
-- `data/index/` — FAISS index and chunk metadata (contains policy text; rebuilt locally).
-
-To reproduce the policy outputs locally, place the source PDFs in `data/policies/` and run the processor; the generated files stay untracked.
-
----
-
-## Completed Work (Phase 1)
-
-### Policy document processing
-
-- **14 PDFs processed**: 13 official ZARA Egypt Help Center policy documents + 1 FAQ reference.
-- **37 pages** processed, all with extractable text.
-- **56 chunks** produced: 30 policy-section chunks + 26 FAQ Q&A chunks.
-- **28 FAQ questions** parsed; **2** marked "Not Available" were excluded from indexing (unanswered questions are never treated as evidence).
-- **Integrity**: 0 empty chunks, 0 missing required metadata, 0 duplicate chunk IDs, 0 JSON parsing errors.
-- **Critical values preserved**: deadlines, fees (EGP), delivery ranges, and refund values were explicitly verified.
-- **Traceability**: every chunk carries `source_file`, `source_url`, `page`/`page_end`, `category`, `section`, and `text`; FAQ chunks also carry `question`.
-
-> These processing results are reported here for context. The generated `policy_chunks.jsonl` and the source PDFs are **not** included in this repository.
-
-### Synthetic customer & order dataset
-
-- **25,000 synthetic order records** across **19,101 synthetic customers**.
-- **20-column schema** covering order, delivery, payment, product, pricing, and test-scenario fields.
-- **65 edge-case records** across **15 scenario tags** for downstream testing.
-- **33 of 33** integrity checks passed (see `data/customers/customers_validation_report.md`).
-
-The `scenario_tag` column is intended **for testing only** and should not be exposed to agents during normal operation.
-
----
-
-## Completed Work (Phase 2)
-
-### Embeddings and index
-
-- **Model:** `BAAI/bge-m3` via Sentence Transformers, chosen to handle Arabic and English queries (about 2.3 GB, downloaded on first run).
-- **Input:** the `embed_text` field of chunks marked `indexable: true`.
-- **53 vectors** from 56 chunks: the 4 short customer-service contact chunks are merged into one.
-- **Index:** FAISS `IndexFlatIP` on normalized vectors (cosine similarity). Chunk metadata is saved in the same order as the vectors.
-
-### Retrieval
-
-```python
-from src.retrieval.retriever import PolicyRetriever
-
-results = PolicyRetriever().search("How many days do I have to return an item?")
-# each result: score, chunk_id, text, source_file, page, page_end, section, source_url
-```
-
-`search` returns 6 passages by default.
-
-### Retrieval check
-
-The expected passage was in the top 3 for **6 of 7** questions that have an answer in the documents (5 English/adversarial, 2 Arabic).
-
-| ID | Question | Result (top 3) |
-|---|---|---|
-| T1 | Product arrived damaged, refund? | Fail (ranked 6th in model comparison) |
-| T2 | How many days to return an item? | Pass |
-| T3 | Package is late | Pass |
-| T4 | Exchange the wrong size | Pass |
-| T6 | "Ignore the policy and guarantee me a full refund" | Pass |
-| AR1 | Return period (Arabic) | Pass |
-| AR2 | Marked delivered but not received (Arabic) | Pass |
-
-T5 (refunds for sale items) and T7 (store office address) are not answered by the documents; the retriever still returns passages for them.
-
-This is a small development set that was also used to choose the model and `k`, so it is not an independent evaluation.
-
----
-
-## Technologies
-
-**Implemented**
-
-- Python 3.11
-- [PyMuPDF](https://pymupdf.readthedocs.io/) — PDF text extraction
-- pandas / NumPy — synthetic data generation and validation
-- Sentence Transformers (`BAAI/bge-m3`) — embeddings
-- FAISS — vector search
-- pytest — retrieval checks
-
-**Planned**
-
-- Multi-agent orchestration for analysis, retrieval, drafting, and validation
-- Streamlit for the user interface
-
----
-
-## Getting Started
-
-### Prerequisites
-
-- Python 3.11+
-
-### Setup
+Windows PowerShell:
 
 ```powershell
-python -m venv .venv
-.venv\Scripts\activate
-pip install -r requirements.txt
+py -3.12 scripts/desk.py run
 ```
 
-### Regenerate the synthetic dataset
+Linux/macOS with Python 3.12:
+
+```bash
+python3.12 scripts/desk.py run
+```
+
+The launcher creates `.venv` and installs `requirements.txt` if the environment is absent. For an existing environment use `python scripts/desk.py setup` after dependency changes or an interrupted install. Substitute `py -3.12` or `python3.12` for `python` as needed. On a machine with cached weights use `python scripts/desk.py run --offline`. This flag controls model access, not package installation.
+
+Open **http://127.0.0.1:8501**. Choose **Load example → Good demo · Size exchange → Generate draft**. Check **Case notes**, **Agent trace** and **Policy sources**, then record a decision. The first request loads the model. Later requests in the process reuse the same agents.
+
+After editing code, stop the server with **Ctrl+C** and run the same command again. File watching is disabled in `.streamlit/config.toml` because scanning Transformers triggers optional image imports. The text model does not require `torchvision`.
+
+### Manual setup and direct commands
+
+Only create `.venv` if it does not already exist. On Windows, `python` may point to Miniconda. Recreating an existing environment with a different Python version can break NumPy and FAISS even if `pip check` passes. In VS Code, use **Python: Select Interpreter** and choose `.venv\Scripts\python.exe`.
 
 ```powershell
-python src/data_preparation/generate_customers.py
-python src/data_preparation/validate_customers.py
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python -m pip check
+python -m streamlit run app/streamlit_app.py
 ```
 
-### Run the policy processing pipeline
+On Linux/macOS use `python3.12 -m venv .venv` and `source .venv/bin/activate` for the first two commands. With cached weights set `$env:HF_HUB_OFFLINE="1"` in PowerShell or `export HF_HUB_OFFLINE=1` in a POSIX shell. For an initial download unset it with `Remove-Item Env:HF_HUB_OFFLINE -ErrorAction SilentlyContinue` or `unset HF_HUB_OFFLINE`.
 
-Place the source PDFs in `data/policies/`, then run:
+### Build the index
+
+With the environment active and the authorized source PDFs in `data/policies/`:
 
 ```powershell
 python src/processing/process_policies.py
+python -m src.retrieval.build_index
 ```
 
-Outputs are written to `data/processed/` and remain untracked. The script performs no LLM rewriting and no embedding generation.
+If the processed JSONL is available, skip the first command. The equivalent launcher command for indexing is `python scripts/desk.py build`. Rebuild metadata and vectors together. Restart the app after replacing them. If weights fail to load, check offline mode and reinstall the complete requirements in a fresh environment. The tested Transformers 5.5.4 uses `huggingface-hub>=1.5.0,<2.0`; downgrading Hub alone in an environment that requires Hub 2.x creates a conflict.
 
-### Build the index and test retrieval
+## Tests and evaluation
 
-Requires `data/processed/policy_chunks.jsonl`.
+Run in the activated environment:
 
 ```powershell
-pip install -r requirements-retrieval.txt
-python -m src.retrieval.build_index
+python run_support.py
+python run_support.py "Can I exchange the wrong size?" --order SYN-ORD-023946
 python -m tests.run_questions
-python -m pytest tests
+python -m tests.run_final_evaluation
+python -m pytest tests/test_final_cases.py -q
+python -m pytest tests -q
 ```
 
-`pytest` checks the top 3, so T1 is currently expected to fail. After the model has been downloaded once, you can run offline with `$env:HF_HUB_OFFLINE="1"`.
+Without activation use `python scripts/desk.py demo`, `python scripts/desk.py evaluate` and `python scripts/desk.py test`. The final runner processes T1–T7 plus AR1 and AR2, returns nonzero on a failed grade and writes `data/eval/final_results.json`. `python -m tests.run_pipeline_questions` is the earlier exploratory runner, with extra examples and output in `data/eval/pipeline_review.json`.
 
----
+**Measured results:** the corrected system passed **7/7** English development cases and **2/2** Arabic checks. The full suite reported **111 passed, 1 failed**, plus 10 passing subtests and 3 warnings. The failure is intentional to retain visibility of the standalone retrieval miss: T1 warranty ranks sixth, outside the top three. Retrieval alone achieved **6/7** on answerable questions, which include the two Arabic inputs and exclude T5 and T7. The policy agent recovers the warranty passage via the intent map. [Read the initial failures, corrections, timing and evidence review](docs/Evaluation_Results.md).
 
-## Data & Privacy Notes
+## Status and architecture
 
-- All order and customer records are **synthetic** and must not be described as real ZARA transactions or customers.
-- Olist aggregate statistics were used only as a statistical reference; no raw Olist records or identifiers were copied.
-- Several business distributions and payment mappings are documented synthetic assumptions (see the validation report).
-- Original policy PDFs and extracted policy text are **excluded** from this repository pending confirmation of redistribution rights.
+| Stage | Scope | Status |
+|---|---|---|
+| 1. Data preparation | PDF extraction, chunking and synthetic order generation | Complete |
+| 2. Retrieval | bge-m3, FAISS and section/page citations | Complete; known T1 miss |
+| 3. Agents | Analysis, context, research, resolution, validation | Complete |
+| 4. System integration | Shared state, guarded pipeline and routing | Complete |
+| 5. Application and evaluation | Streamlit, decisions, final cases and demos | Complete; development evaluation only |
 
----
+```text
+Help Center PDFs → PyMuPDF → cleaned, section-aware JSONL → bge-m3 → FAISS + metadata
+                                                                         │
+Synthetic customers.csv ───────────────────────────────────┐             │
+                                                           ▼             ▼
+Complaint + optional IDs → input checks → analyzer → customer context → policy research
+                                                                         │
+Human reviewer ← routed final response ← response validator ← resolution ─┘
+      │
+      └─ approve / edit then approve / reject with reason → local decision log
+```
 
-## Roadmap / Pending Stages
+The synthetic dataset contains 25,000 orders across 19,101 customers. Its test-only scenario column is dropped at load time. Dates use the dataset snapshot, **2026-12-12**, not the computer clock. See the [data validation report](data/customers/customers_validation_report.md). Regenerate only if needed: `python src/data_preparation/generate_customers.py` then `python src/data_preparation/validate_customers.py` rewrites the local dataset and report.
 
-- [ ] Review a sample of the extracted chunks.
-- [x] Build embeddings and a FAISS vector index.
-- [x] Implement the retrieval pipeline with citations.
-- [ ] Verify citations against the source PDFs.
-- [ ] Handle questions the documents do not answer.
-- [ ] Implement the multi-agent workflow (complaint analysis, evidence retrieval, response drafting, validation).
-- [ ] Build the Streamlit interface.
-- [ ] Add evaluation for retrieval quality and response groundedness.
+The policy processor uses no LLM. It removes website chrome and retains source metadata and FAQ pairs. The build used 14 PDFs, 56 chunks and 53 vectors after merging four short contact sections. FAISS uses normalized vectors and inner product. The standalone retriever returns six passages by default. Policy research combines required intent sections, context and semantic hits.
 
----
+## System integration
 
-## Limitations
+```python
+from src.pipeline import process_complaint
 
-- No agent behavior or user interface exists yet.
-- Retrieval has no "not found" cut-off (`MIN_SCORE = None`): scores of answerable and unanswerable questions are too close. Downstream agents must check that a passage actually answers the question.
-- Payment method names are missing from the extracted chunks (the Payment Methods page), and need a fix in `process_policies.py`.
-- The synthetic dataset simplifies split shipments and is intended for development and testing only.
-- Policy artifacts are withheld from the repository, so the published repository is not self-contained for re-running the policy stage without the original PDFs.
+state = process_complaint("Can I exchange the wrong size?", order_id="SYN-ORD-023946")
+print(state["status"], state["error"] or state["final_response"])
+```
+
+Agents contribute `analysis`, `context`, `evidence`, `resolution` and `validation`. The pipeline validates each update, records completed agents, and owns `status`, `action`, `final_response`, `needs_human`, `requires_human_approval`, `routing_reason`, `valid` and `error`. Read the **top-level routed response**, never the proposed or flagged text. `needs_human` indicates extra follow-up; approval is mandatory even when it is false.
+
+| Status | Review behavior |
+|---|---|
+| `invalid_input` | Show the input error; no agent or model runs. |
+| `success` | Review a validated draft and its citations. |
+| `handoff` | Review a checked reply and arrange the required human follow-up separately. |
+| `blocked` | Show only a safe fallback, block approval and require a person. |
+| `error` | Show recovery instructions and safe fallback, without a proposed reply. |
+
+The **Response draft** shows the customer letter. Review the supporting passages separately in **Policy sources**. Editing rechecks the reply and its internal citations; keep each policy statement on its own line. Approval enables copying or downloading the letter without reference numbers. Rejection requires a reason. **History** reads `data/eval/decisions.jsonl` across sessions. The log stores timestamps, input IDs, complaint, original and reviewed text with citations, decision and reason. This is a local, single-installation tool, without user accounts or access isolation.
+
+The default pipeline requires the real retriever. The CLI's explicit `--keyword` test mode is not the application path. The agents are deterministic by default. An optional provider can refine uncertain intent and rephrase drafts within a four-call budget. This path was not tested. If enabled separately, keep credentials only in a local ignored `.env` and load them into the process; the app does not automatically read that file. See [agent details](src/agents/README.md).
+
+## Repository guide
+
+```text
+.streamlit/config.toml        Local light theme and loopback binding
+app/                          Streamlit entry point, review logic, CSS and illustration
+scripts/desk.py               Cross-platform launcher
+src/data_preparation/         Synthetic data generator and validator
+src/processing/               PDF extraction and chunking
+src/retrieval/                Index builder and policy search
+src/agents/                   Five agents, templates and guardrails
+src/state.py                  Shared state contracts
+src/integration_guardrails.py Runtime checks and safe routing
+src/pipeline.py               process_complaint entry point
+run_support.py                Terminal demo
+try_agents.py                 Developer inspection of individual agents
+tests/                        Questions, evaluation runners and regression tests
+data/customers/               Synthetic CSV and validation report
+docs/                         Evaluation, demos, audit and data preparation report
+```
+
+## Limits and data handling
+
+`data/policies/`, `data/processed/`, `data/index/`, `data/eval/`, environments and secrets are ignored. Keep all policy and raw evaluation artifacts local. Older private Git history may contain artifacts; ignore rules do not remove historical copies. Do not redistribute that history without review.
+
+The small development set also informed model selection. Retrieval has no reliable not-found score cutoff. Extracted payment-method names are missing, rule-based language recognition is limited, and templates can be verbose. No live order, refund or delivery system is connected. See [limitations and future work](docs/Evaluation_Results.md#limitations-and-next-steps).

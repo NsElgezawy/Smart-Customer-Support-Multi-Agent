@@ -21,7 +21,7 @@ from __future__ import annotations
 import re
 
 from .base import Agent, ESCALATE_OVERDUE_DAYS, LLM, numbers_in
-from .messages import DELIVERY_METHOD_LABEL, MSG, STATUS_LABEL
+from .messages import DELIVERY_METHOD_LABEL, MSG, STATUS_LABEL, section_title
 
 CONTACT = "customer-service-p01-01"
 RETURN_P = "how-to-return-p01-02"
@@ -124,7 +124,7 @@ class ResolutionAgent(Agent):
     def _lookup_lines(self, d, out, lookup, context, order, facts):
         if lookup == "found":
             d.add("order_found", order_id=order["order_id"], product=order["product_name"],
-                  status=d.status(order["order_status"]))
+                  status=d.status(order["order_status"]).capitalize())
         elif lookup == "not_found":
             d.add("order_not_found")
             out["missing_info"].append("order_id")
@@ -159,7 +159,7 @@ class ResolutionAgent(Agent):
                 self._escalate(d, out, "question not covered by the policy documents (store address)")
             elif gap["id"] == "sale_item_rules":
                 d.add("gap_sale_item_rules")
-                d.add("contact", [CONTACT])
+                self._escalate(d, out, "the documents do not cover sale-item refund rules")
             elif gap["id"] == "compensation":
                 d.add("gap_compensation")
                 self._escalate(d, out, "customer asks for compensation; no policy in the documents")
@@ -339,12 +339,13 @@ class ResolutionAgent(Agent):
 
     def _refund_process(self, d, facts):
         """How a refund works (method + timing + where to return). Informational; never a promise."""
-        method = {"original_payment_method": ("refund_store", "refunds-p01-02"),
-                  "voucher_or_bank_transfer": ("refund_cod", "refunds-p01-03"),
-                  "original_or_voucher": ("refund_online", "refunds-p01-03")}.get(
-                      facts["refund_method"] if facts else None, ("refund_general", "refunds-p01-03"))
+        method = {"original_payment_method": ("refund_store", ["refunds-p01-02"]),
+                  "voucher_or_bank_transfer": ("refund_cod", ["refunds-p01-03"]),
+                  "original_or_voucher": ("refund_online", ["refunds-p01-03"])}.get(
+                      facts["refund_method"] if facts else None,
+                      ("refund_general", ["refunds-p01-03", "refunds-p01-02"]))
         d.add("ret_store", ["how-to-return-p02-03"])
-        d.add(method[0], [method[1]])
+        d.add(*method)
         if not facts or facts["channel"] == "online":
             d.add("refund_timing", ["refunds-p01-03"])
 
@@ -441,12 +442,19 @@ class ResolutionAgent(Agent):
                             "label": (f"{p['source_title']} ({pages})" if p["section"] == p["source_title"]
                                       else f"{p['source_title']} — {p['section']} ({pages})"),
                             "page": p["page"], "section": p["section"], "source_url": p["source_url"]})
-        body = []
+        i = 1 if lang == "ar" else 0
+        greeting = "exchange_greeting" if intent == "exchange" else "greeting"
+        parts = [MSG[greeting][i]]
+        previous = ""
         for line in d.lines:
+            heading = section_title(line["key"], lang)
+            if heading and heading != previous:
+                parts.append(heading)
+            previous = heading
             marks = "".join(f" [{numbering[c]}]" for c in line["cites"])
-            body.append(f"- {line['text']}{marks}")
-        parts = [MSG["greeting"][1 if lang == "ar" else 0], "\n".join(body),
-                 MSG["closing"][1 if lang == "ar" else 0], MSG["signature"][1 if lang == "ar" else 0]]
+            # Keep citations on each policy line for validation and evidence review.
+            parts.append("\n".join(text + marks for text in line["text"].splitlines()))
+        parts.extend([MSG["closing"][i], MSG["signature"][i]])
         template = "\n\n".join(parts)
 
         draft, method = template, "template"

@@ -1,7 +1,5 @@
-import sys, datetime as dt
 import numpy as np, pandas as pd
-sys.path.insert(0, "scripts")
-from generate_customers import BASE_PRICE, CAT_OF, SNAP, FREE_OVER, HOME_FEE, DROP_FEE, COD_FEE, OLIST_REFERENCE, is_wd
+from generate_customers import BASE_PRICE, CAT_OF, SNAP, FREE_OVER, HOME_FEE, DROP_FEE, COD_FEE, is_wd
 
 df = pd.read_csv("data/customers/customers.csv", keep_default_na=False, dtype=str)
 res = []   # (check, passed, detail)
@@ -124,5 +122,6 @@ P(f"| shipping_date | {mv['shipping_date']:,} | in-store, processing, cancelled 
 P("\n## 4. Designed edge cases (`scenario_tag`)\n"); P("| scenario_tag | Rows |\n|---|---|")
 for t, n in tags.items(): P(f"| {t} | {n} |")
 P(f"| **Total** | **{len(E)}** |\n| standard (sampled) | {len(df) - len(E):,} |")
-open("data/customers/customers_validation_report.md", "w").write("\n".join(L) + "\n")
+with open("data/customers/customers_validation_report.md", "w", encoding="utf-8") as report:
+    report.write("\n".join(L) + "\n")
 print("\n".join(f"{'PASS' if o else 'FAIL'}  {n}  {d}" for n, o, d in res))

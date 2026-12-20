@@ -1,0 +1,109 @@
+<div id="desk">
+  <header>
+    <div class="frame bar">
+      <div class="brand">
+        <svg class="wordmark" viewBox="0 0 248 56" role="img" aria-label="VELORA">
+          <g id="velora" fill-rule="evenodd">
+            <path d="M0 1H22V2.5H15L28 41L40 2.5H33V1H46V2.5H42L25 55H23L5 2.5H0Z"/>
+            <path d="M44 1H78L79 15H77.5Q76 2.5 65 2.5H59V26H62Q70 26 70 17H71.5V37H70Q70 27.5 62 27.5H59V53.5H65Q77 53.5 79 39H80.5L79 55H44V53.5H50V2.5H44Z"/>
+            <path d="M82 1H104V2.5H97V53.5H102Q114 53.5 116 38H117.5L116 55H82V53.5H88V2.5H82Z"/>
+            <path d="M139 0C168 0 168 56 139 56S110 0 139 0ZM139 1.6C129 1.6 127.5 13 127.5 28S129 54.4 139 54.4S150.5 43 150.5 28S149 1.6 139 1.6Z"/>
+            <path d="M161 1H181C204 1 206 24 185 27C206 30 193 54 205 53.5V55C183 58 199 28 179 28H176V53.5H182V55H161V53.5H167V2.5H161ZM176 26.5H180C194 26.5 194 2.5 180 2.5H176Z"/>
+            <path d="M201 55V53.5H206L225 0H227L244 53.5H248V55H228V53.5H234L229 38H213.5L208 53.5H214V55ZM214 36.5H228.5L221.7 15Z"/>
+          </g>
+        </svg>
+        <span>Support Desk</span>
+      </div>
+      <nav aria-label="Main">
+        <button id="workspace" aria-current="page"><i data-icon="panels"></i>Workspace</button>
+        <button id="history"><i data-icon="history"></i>History</button>
+        <button id="library"><i data-icon="book"></i>Policy library</button>
+      </nav>
+      <div class="tools">
+        <span class="market">
+          <svg viewBox="0 0 24 16" aria-hidden="true"><path fill="#cd2738" d="M0 0h24v6H0z"/><path fill="#fff" d="M0 5.33h24v5.34H0z"/><path d="M0 10.67h24V16H0z"/><path fill="#bc9134" d="M11 6l1 1 1-1 1 .5-.5 3-1-.5.5 1h-2l.5-1-1 .5-.5-3z"/></svg>
+          Egypt
+        </span>
+        <button id="help" title="Help" aria-label="Help"><i data-icon="help"></i></button>
+      </div>
+    </div>
+  </header>
+  <main>
+    <div class="hero">
+      <div class="frame intro">
+        <!--storefront-->
+        <div class="heading">
+          <h1>Support workspace</h1>
+          <p>Draft and review customer replies using VELORA Egypt policies.</p>
+        </div>
+      </div>
+    </div>
+    <div class="frame work">
+      <div class="intake">
+      <form class="panel" novalidate>
+        <div class="row">
+          <h2><i data-icon="chat"></i>Customer complaint</h2>
+          <div class="picker">
+            <button type="button" id="examples" class="outline" aria-expanded="false" aria-controls="choices">Load example<i data-icon="down"></i></button>
+            <div id="choices" hidden><small>All orders and customers are synthetic.</small><div id="options"></div></div>
+          </div>
+        </div>
+        <div class="field">
+          <div class="row">
+            <label for="complaint">Customer message</label>
+            <button type="button" id="reset" hidden>Clear</button>
+          </div>
+          <div class="message">
+            <textarea id="complaint" dir="auto" required maxlength="1500" placeholder="Type or paste the customer’s message here…"></textarea>
+            <small id="count">0 / 1,500</small>
+          </div>
+        </div>
+        <div class="ids">
+          <label>Order ID <span>(optional)</span>
+            <input id="order" placeholder="SYN-ORD-000000" autocomplete="off" maxlength="30">
+          </label>
+          <label>Customer ID <span>(optional)</span>
+            <input id="customer" placeholder="CUST-000000" autocomplete="off" maxlength="30">
+          </label>
+        </div>
+        <p id="inputError" role="alert"></p>
+        <button class="primary" id="generate"><i data-icon="spark"></i>Generate draft</button>
+      </form>
+      <section id="notes" class="panel" hidden></section>
+      </div>
+      <section class="panel review" aria-labelledby="draftTitle">
+        <div class="row">
+          <h2 id="draftTitle" tabindex="-1"><i data-icon="file"></i>Response draft</h2>
+          <span id="status" role="status"></span>
+        </div>
+        <div id="empty">
+          <svg viewBox="0 0 164 116" width="150" aria-hidden="true">
+            <ellipse cx="82" cy="105" rx="64" ry="5" fill="#e8eef6"/>
+            <g stroke="#53749a" stroke-width="1.45" stroke-linejoin="round" stroke-linecap="round">
+              <path fill="#afc4de" d="M32 50 78 16Q82 13 86 16L132 50V98H32Z"/>
+              <path fill="#fff" d="M47 74V16Q47 13 50 13H115Q118 13 118 16V74Z"/>
+              <path stroke="#9bb3cf" stroke-width="2.2" d="M60 29H82M60 39H104M60 49H104M60 59H87"/>
+              <path fill="#dae6f5" d="M32 50 82 80 132 50V98Q132 102 128 102H36Q32 102 32 98Z"/>
+              <path fill="#edf3fb" d="M33 100 78 68Q82 65 86 68L131 100Q130 102 128 102H36Z"/>
+              <path fill="#c1d4ec" d="M132 9Q133 23 145 24Q133 25 132 39Q130 25 119 24Q130 23 132 9Z"/>
+              <path fill="#fff" d="M29 20Q30 28 37 29Q30 30 29 38Q28 30 21 29Q28 28 29 20Z"/>
+              <path stroke="#8daacb" d="M14 57h8m-4-4v8M145 72h8m-4-4v8M104 2v5m-2-2h4"/>
+            </g>
+          </svg>
+          <h3>No draft yet</h3>
+          <p>Enter a complaint and generate a draft to<br class="wide"> see the suggested reply and its sources.</p>
+        </div>
+        <div id="result" hidden></div>
+        <details id="sources">
+          <summary><i data-icon="book"></i>Policy sources <span id="total">0</span><i data-icon="down"></i></summary>
+          <div id="citations"></div>
+        </details>
+      </section>
+    </div>
+    <footer><i data-icon="shield"></i>All drafts require human approval. No messages are sent automatically.</footer>
+  </main>
+  <dialog aria-labelledby="modalTitle">
+    <div class="row"><h2 id="modalTitle"></h2><button id="close" aria-label="Close"><i data-icon="close"></i></button></div>
+    <div id="content"></div>
+  </dialog>
+</div>

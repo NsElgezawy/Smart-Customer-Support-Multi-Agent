@@ -53,8 +53,11 @@ temp/
 
 # ---------------------------------------------------------------------------
 # Policy sources & processed outputs
-# Intentionally tracked in this PRIVATE repository as requested.
-# Other secrets/credentials above remain excluded.
+# Keep new local policy and evaluation artifacts out of version control.
+data/policies/
+data/processed/
+data/index/
+data/eval/
 # ---------------------------------------------------------------------------
 
 # ---------------------------------------------------------------------------

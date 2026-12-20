@@ -2,9 +2,13 @@
 
 Run from the project root:  python -m tests.run_questions
 """
+import sys
+
 from src.retrieval.retriever import PolicyRetriever
 from tests.questions import QUESTIONS
 
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8")
 retriever = PolicyRetriever()
 hits = total = 0
 for qid, question, expected in QUESTIONS:

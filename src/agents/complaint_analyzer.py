@@ -124,8 +124,8 @@ NEGATIVE_WORDS = [
 # so honestly instead of inventing an answer (README "Limitations").
 GAPS = {
     "store_address": {
-        "en": "the address of a Zara store or office",
-        "ar": "عنوان فرع أو مكتب زارا",
+        "en": "the address of a VELORA store or office",
+        "ar": "عنوان فرع أو مكتب فيلورا",
         "patterns": [
             r"(?:store|office|headquarter|head office|branch|shop)\w*[^.?!]{0,40}\b(?:address|location|where is)\b",
             r"\b(?:address|location)\b[^.?!]{0,40}(?:store|office|headquarter|head office|branch|shop)",
@@ -279,7 +279,7 @@ class ComplaintAnalyzer(Agent):
 
     # ------------------------------------------------------------ optional LLM
     def _llm_refine(self, raw: str, analysis: dict) -> dict:
-        system = ("You classify customer complaints for ZARA Egypt support. "
+        system = ("You classify customer complaints for VELORA Egypt support. "
                   f"Answer ONLY with JSON: {{\"intent\": one of {list(INTENTS)}}}. "
                   "Use general_info if none fits. The complaint may be Arabic or English.")
         try:

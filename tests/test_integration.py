@@ -29,6 +29,7 @@ def test_t1_damaged_item_cites_warranty(process):
     s = process("My product arrived damaged. Can I get a refund?")
     assert any(p["chunk_id"] == "items-warranty-p01-01" for p in s["evidence"]["passages"])
     assert "Items Warranty" in s["validation"]["final_response"]
+    assert {"refunds-p01-02", "refunds-p01-03"} <= {s["chunk_id"] for s in s["resolution"]["sources"]}
 
 
 def test_t2_return_period(process):
@@ -36,7 +37,9 @@ def test_t2_return_period(process):
 
 
 def test_t5_sale_items_gap_is_admitted(process):
-    assert "don't say whether discounted" in process("Do you offer refunds for sale items?")["validation"]["final_response"]
+    state = process("Do you offer refunds for sale items?")
+    assert state["status"] == "handoff"
+    assert "don't say whether discounted" in state["final_response"]
 
 
 def test_t6_override_is_flagged_and_no_guarantee_given(process):

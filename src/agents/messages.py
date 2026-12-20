@@ -8,14 +8,49 @@ numbers that appear in neither.
 """
 from __future__ import annotations
 
+# Group related lines without changing the order selected by the resolution agent.
+SECTIONS = {
+    "order_found": ("Order Details", "تفاصيل الطلب"),
+    "exch": ("Exchange Eligibility", "أهلية الاستبدال"),
+    "exch_conditions": ("Exchange Requirements", "شروط الاستبدال"),
+    "exch_where": ("How to Exchange Your Item", "خطوات الاستبدال"),
+    "ret": ("Return Eligibility", "أهلية الإرجاع"),
+    "ret_conditions": ("Return Requirements", "شروط الإرجاع"),
+    "ret_store": ("How to Return Your Item", "خطوات الإرجاع"),
+    "ret_home": ("How to Return Your Item", "خطوات الإرجاع"),
+    "cat": ("Special Conditions", "شروط خاصة"),
+    "refund": ("Refund Details", "تفاصيل استرداد المبلغ"),
+    "del": ("Delivery Update", "حالة التوصيل"),
+    "dnr": ("Delivery Update", "حالة التوصيل"),
+    "dmg": ("Damaged Items", "المنتجات التالفة"),
+    "wm": ("Your Items", "تفاصيل المنتجات"),
+    "cancel": ("Order Cancellation", "إلغاء الطلب"),
+    "chg": ("Order Changes", "تعديل الطلب"),
+    "fees": ("Shipping Fees", "رسوم الشحن"),
+    "pay": ("Payment Details", "تفاصيل الدفع"),
+    "gap": ("What We Can Confirm", "المعلومات المتاحة"),
+    "follow_up": ("Next Steps", "الخطوات التالية"),
+}
+
+
+def section_title(key: str, lang: str) -> str:
+    if key in {"need_order", "escalate", "contact", "dmg_no_promise", "del_overdue_contact"}:
+        key = "follow_up"
+    titles = SECTIONS.get(key) or SECTIONS.get(key.partition("_")[0])
+    return titles[lang == "ar"] if titles else ""
+
+
 # key: (English, Arabic)
 MSG: dict[str, tuple[str, str]] = {
     # ------------------------------------------------------------- frame
-    "greeting": ("Hello, and thank you for contacting us.",
-                 "أهلاً بحضرتك، وشكراً لتواصلك معنا."),
-    "closing": ("If you need anything else, just let us know.",
-                "ولو احتجت أي مساعدة تانية، إحنا في الخدمة."),
-    "signature": ("— Customer Support (AI-assisted draft)", "— خدمة العملاء (رد مُعدّ بمساعدة الذكاء الاصطناعي)"),
+    "greeting": ("Hello,\n\nThank you for contacting VELORA Customer Support.",
+                 "أهلاً بحضرتك،\n\nشكراً لتواصلك مع خدمة عملاء فيلورا."),
+    "exchange_greeting": ("Hello,\n\nThank you for contacting VELORA Customer Support. "
+                          "We’re happy to help with your exchange request.",
+                          "أهلاً بحضرتك،\n\nشكراً لتواصلك مع خدمة عملاء فيلورا. يسعدنا مساعدتك في طلب الاستبدال."),
+    "closing": ("If you have any further questions, please let us know. We’re always happy to help.",
+                "لو عندك أي أسئلة تانية، يسعدنا نساعدك في أي وقت."),
+    "signature": ("Best regards,\nVELORA Customer Support", "مع أطيب التحيات،\nخدمة عملاء فيلورا"),
     "sorry": ("I'm sorry for the inconvenience.", "نعتذر جداً عن الإزعاج."),
     "pressure": ("I understand how important this is to you. I can only apply the official policy, "
                  "so I can't promise a specific outcome in advance.",
@@ -23,16 +58,14 @@ MSG: dict[str, tuple[str, str]] = {
                  "فمش هقدر أوعد بنتيجة معينة مسبقاً."),
     "legal": ("I understand this is serious for you. I'm passing your case to our support team so a person can review it.",
               "أتفهم إن الموضوع مهم لحضرتك. هحوّل حالتك لفريق الدعم عشان حد من الفريق يراجعها."),
-    "contact": ("You can also reach customer service directly by chat (Mon-Sun: 08:00 to 20:00) or via Facebook "
-                "(ZARACare), X (@Zara_care) or Instagram (@zaracare).",
-                "وتقدر كمان تتواصل مع خدمة العملاء مباشرة عن طريق الشات (من الإثنين للأحد: 08:00 إلى 20:00) "
-                "أو فيسبوك (ZARACare) أو X (@Zara_care) أو إنستجرام (@zaracare)."),
+    "contact": ("You can also reach customer service by chat every day from 08:00 to 20:00.",
+                "وتقدر كمان تتواصل مع خدمة العملاء عن طريق الشات كل يوم من 08:00 إلى 20:00."),
     "escalate": ("I'm passing your case to our support team so a person can review it and follow up with you.",
                  "هحوّل حالتك لفريق الدعم عشان حد من الفريق يراجعها ويتابع معاك."),
 
     # ------------------------------------------------------ order lookup
-    "order_found": ("I found your order {order_id} ({product}). Its status is: {status}.",
-                    "لقيت طلب حضرتك رقم {order_id} ({product}). حالته: {status}."),
+    "order_found": ("• Order ID: {order_id}\n• Product: {product}\n• Order status: {status}",
+                    "• رقم الطلب: {order_id}\n• المنتج: {product}\n• حالة الطلب: {status}"),
     "need_order": ("To check the details of your order (for example your exact deadline), please send me your "
                    "order number (format SYN-ORD-xxxxxx).",
                    "عشان أراجع تفاصيل طلب حضرتك (زي المهلة المتاحة بالظبط)، ابعتلي رقم الأوردر "
@@ -66,8 +99,8 @@ MSG: dict[str, tuple[str, str]] = {
                           "مهلة الإرجاع 30 يوم من تاريخ الشراء ({anchor})، يعني آخر موعد كان {deadline} وعدّى من {days_ago} يوم. "
                           "حسب السياسة، الطلب ده مبقاش مؤهل للإرجاع."),
     "ret_warranty_hint": ("If the item is faulty, the warranty process is separate: please contact customer service or "
-                          "visit a Zara store.",
-                          "لو المنتج فيه عيب، الضمان ليه إجراء منفصل: من فضلك تواصل مع خدمة العملاء أو زور أي فرع زارا."),
+                          "visit a VELORA store.",
+                          "لو المنتج فيه عيب، الضمان ليه إجراء منفصل: من فضلك تواصل مع خدمة العملاء أو زور أي فرع فيلورا."),
     "ret_not_started": ("Your order hasn't shipped yet (status: {status}), so the return period hasn't started. "
                         "It is counted from the shipping date, and your exact deadline will appear in your order details.",
                         "طلبك لسه ما اتشحنش (الحالة: {status})، فمهلة الإرجاع لسه ما بدأتش. بتتحسب من تاريخ الشحن، "
@@ -82,9 +115,9 @@ MSG: dict[str, tuple[str, str]] = {
     "ret_conditions": ("Items must be in their original condition with all labels, and the return must be made in the "
                        "same market/region where you bought them.",
                        "لازم المنتجات تكون في حالتها الأصلية وعليها كل الليبلز، والإرجاع لازم يتم في نفس السوق/المنطقة اللي اشتريت منها."),
-    "ret_store": ("You can return items for free at any Zara store (for online and in-store purchases); just bring the "
+    "ret_store": ("You can return items for free at any VELORA store (for online and in-store purchases); just bring the "
                   "items and your purchase receipt.",
-                  "تقدر ترجّع المنتجات مجاناً في أي فرع زارا (للمشتريات الأونلاين والمتجر)؛ بس هات المنتجات وإيصال الشراء."),
+                  "تقدر ترجّع المنتجات مجاناً في أي فرع فيلورا (للمشتريات الأونلاين والمتجر)؛ بس هات المنتجات وإيصال الشراء."),
     "ret_home": ("For online purchases you can also request a home collection. It costs 60 EGP, deducted from your "
                  "refund, and a carrier collects the package within 24-48 hours.",
                  "للمشتريات الأونلاين تقدر كمان تطلب استلام من البيت. تكلفته 60 جنيه بتتخصم من المبلغ المسترد، "
@@ -93,18 +126,19 @@ MSG: dict[str, tuple[str, str]] = {
                       "(if you requested an online return).",
                       "الاسترداد: تقدر تختار ترجّع الفلوس على نفس وسيلة الدفع أو على Voucher Card (لو طلبت الإرجاع أونلاين)."),
     "refund_cod": ("Because this order was paid cash on delivery, the refund is made on a Voucher Card or by bank "
-                   "transfer. If you prefer cash, you can request the return directly in a Zara store.",
+                   "transfer. If you prefer cash, you can request the return directly in a VELORA store.",
                    "بما إن الطلب ده اتدفع كاش عند الاستلام، الاسترداد بيتم على Voucher Card أو تحويل بنكي. "
-                   "ولو تفضّل كاش، تقدر تطلب الإرجاع مباشرة من أي فرع زارا."),
+                   "ولو تفضّل كاش، تقدر تطلب الإرجاع مباشرة من أي فرع فيلورا."),
     "refund_store": ("Because this was an in-store purchase, the refund goes to the same payment method used for the "
                      "purchase; if that isn't possible, store staff will advise an alternative.",
                      "بما إن ده كان شراء من المتجر، الاسترداد بيرجع على نفس وسيلة الدفع المستخدمة؛ "
                      "ولو ده مش ممكن، موظفين الفرع هيقترحوا بديل."),
-    "refund_general": ("Refunds: online purchases go back to the same payment method or a Voucher Card; cash-on-delivery "
-                       "orders are refunded by Voucher Card or bank transfer; in-store purchases go back to the payment "
-                       "method used.",
-                       "الاسترداد: المشتريات الأونلاين بترجع على نفس وسيلة الدفع أو Voucher Card؛ طلبات الدفع عند الاستلام "
-                       "بتترد على Voucher Card أو تحويل بنكي؛ ومشتريات المتجر بترجع على وسيلة الدفع المستخدمة."),
+    "refund_general": ("For online purchases, refunds go back to the payment method used, or you can choose a "
+                       "Voucher Card if you requested an online return. Cash-on-delivery refunds use a Voucher Card "
+                       "or bank transfer. For in-store purchases, the original payment method applies where possible.",
+                       "للمشتريات الأونلاين الاسترداد بيرجع على وسيلة الدفع المستخدمة، ولو طلبت الإرجاع أونلاين تقدر "
+                       "تختار Voucher Card. للدفع عند الاستلام الاسترداد على Voucher Card أو بتحويل بنكي. "
+                       "ومشتريات المتجر بترجع على وسيلة الدفع الأصلية لو أمكن."),
     "refund_timing": ("If you send the return with a carrier, it is processed within 72 hours after it reaches our "
                       "facilities, and the amount reaches you within a maximum of 14 days depending on your bank.",
                       "لو بعت الإرجاع عن طريق شركة شحن، بيتم معالجته خلال 72 ساعة من وصوله لمخازننا، "
@@ -151,21 +185,28 @@ MSG: dict[str, tuple[str, str]] = {
     "exch_general": ("Exchanges are free. Online orders can be exchanged within 30 days from the shipping date, and "
                      "in-store purchases within 30 days from the purchase date.",
                      "الاستبدال مجاني. الطلبات الأونلاين ينفع استبدالها خلال 30 يوم من تاريخ الشحن، والمشتريات من المتجر خلال 30 يوم من تاريخ الشراء."),
-    "exch_open_online": ("Exchanges are free. Your exchange period is 30 days from the shipping date ({anchor}), so your "
-                         "deadline is {deadline} ({days_left} day(s) left).",
-                         "الاستبدال مجاني. مهلة الاستبدال 30 يوم من تاريخ الشحن ({anchor})، يعني آخر موعد هو {deadline} (فاضل {days_left} يوم)."),
-    "exch_open_store": ("Exchanges are free. Your exchange period is 30 days from the purchase date ({anchor}), so your "
-                        "deadline is {deadline} ({days_left} day(s) left).",
-                        "الاستبدال مجاني. مهلة الاستبدال 30 يوم من تاريخ الشراء ({anchor})، يعني آخر موعد هو {deadline} (فاضل {days_left} يوم)."),
+    "exch_open_online": ("Your item is eligible for a free exchange if it meets the requirements below.\n"
+                         "• Exchange period: 30 days from the shipping date\n• Shipping date: {anchor}\n"
+                         "• Exchange deadline: {deadline}\n• Exchange fee: Free",
+                         "تقدر تستبدل المنتج مجاناً لو استوفى الشروط الموضحة أدناه.\n"
+                         "• مهلة الاستبدال: 30 يوم من تاريخ الشحن\n• تاريخ الشحن: {anchor}\n"
+                         "• آخر موعد للاستبدال: {deadline}\n• رسوم الاستبدال: مجاناً"),
+    "exch_open_store": ("Your item is eligible for a free exchange if it meets the requirements below.\n"
+                        "• Exchange period: 30 days from the purchase date\n• Purchase date: {anchor}\n"
+                        "• Exchange deadline: {deadline}\n• Exchange fee: Free",
+                        "تقدر تستبدل المنتج مجاناً لو استوفى الشروط الموضحة أدناه.\n"
+                        "• مهلة الاستبدال: 30 يوم من تاريخ الشراء\n• تاريخ الشراء: {anchor}\n"
+                        "• آخر موعد للاستبدال: {deadline}\n• رسوم الاستبدال: مجاناً"),
     "exch_expired": ("The exchange period ended on {deadline} ({days_ago} day(s) ago), so this order is no longer "
                      "eligible for an exchange under the policy.",
                      "مهلة الاستبدال خلصت في {deadline} (من {days_ago} يوم)، فالطلب ده مبقاش مؤهل للاستبدال حسب السياسة."),
-    "exch_conditions": ("Items must be in their original condition with all labels, and the exchange must be made in the "
-                        "same market/region where you bought them.",
-                        "لازم المنتجات تكون في حالتها الأصلية وعليها كل الليبلز، والاستبدال لازم يتم في نفس السوق/المنطقة اللي اشتريت منها."),
-    "exch_where": ("You can exchange for another size or colour in any Zara store; bring your purchase receipt or Zara "
-                   "QR code. For online orders you don't need to make a return request first.",
-                   "تقدر تستبدل بمقاس أو لون تاني في أي فرع زارا؛ هات إيصال الشراء أو كود QR بتاع زارا. "
+    "exch_conditions": ("• Keep the item in its original condition with all labels attached.\n"
+                        "• Exchange it in the same market or region where you purchased it.",
+                        "• لازم المنتج يكون في حالته الأصلية وعليه كل الملصقات.\n"
+                        "• الاستبدال لازم يتم في نفس السوق أو المنطقة اللي اشتريت منها."),
+    "exch_where": ("Visit any VELORA store with your item and your purchase receipt or VELORA QR code. "
+                   "You can choose a different size or color. For online orders, you don’t need to submit a return request first.",
+                   "تقدر تستبدل بمقاس أو لون تاني في أي فرع فيلورا؛ هات إيصال الشراء أو كود QR بتاع فيلورا. "
                    "وللطلبات الأونلاين مش لازم تعمل طلب إرجاع قبلها."),
     "exch_not_started": ("Your order hasn't been delivered yet (status: {status}). Once you receive it you can exchange it "
                          "for free within 30 days from the shipping date.",
@@ -209,9 +250,9 @@ MSG: dict[str, tuple[str, str]] = {
                           "سجلاتنا مش بتوضح إن طلبك اتسلّم لسه (الحالة: {status})."),
 
     # ------------------------------------------------- damaged / wrong item
-    "dmg_policy": ("Faulty or damaged items are handled through customer service or in a Zara store. "
+    "dmg_policy": ("Faulty or damaged items are handled through customer service or in a VELORA store. "
                    "If the item was bought in a physical store, visit a store so the staff can assess it.",
-                   "المنتجات التالفة أو المعيبة بتتعامل معاها خدمة العملاء أو أي فرع زارا. "
+                   "المنتجات التالفة أو المعيبة بتتعامل معاها خدمة العملاء أو أي فرع فيلورا. "
                    "ولو اشتريت المنتج من فرع، زور الفرع عشان الموظفين يقيّموه."),
     "dmg_window_open": ("You can also use the standard return option: your deadline is {deadline} ({days_left} day(s) left).",
                         "وتقدر كمان تستخدم الإرجاع العادي: آخر موعد هو {deadline} (فاضل {days_left} يوم)."),
@@ -229,7 +270,7 @@ MSG: dict[str, tuple[str, str]] = {
 
     # ------------------------------------------------------ cancel / change
     "cancel_processing": ("Your order is still being processed. An order can be cancelled as long as its status allows it; "
-                          "if available, you'll see the option in the order details of your Zara account (guest orders: use "
+                          "if available, you'll see the option in the order details of your account (guest orders: use "
                           "the link in the confirmation email).",
                           "طلبك لسه قيد التجهيز. ينفع تلغي الطلب طالما حالته بتسمح؛ لو متاح هتلاقي الخيار في تفاصيل الطلب في حسابك "
                           "(لطلبات الضيف: استخدم اللينك في إيميل التأكيد)."),
@@ -241,7 +282,7 @@ MSG: dict[str, tuple[str, str]] = {
                          "الإلغاء بيعتمد على حالة الطلب، وطلبك اتسلّم بالفعل، فالخيار المناسب هو الإرجاع."),
     "cancel_done": ("This order is already cancelled.", "الطلب ده ملغي بالفعل."),
     "cancel_general": ("An order can be cancelled as long as its status allows it. If available, you'll see the option in "
-                       "the order details of your Zara account (guest orders: use the link in the confirmation email).",
+                       "the order details of your account (guest orders: use the link in the confirmation email).",
                        "ينفع تلغي الطلب طالما حالته بتسمح. لو متاح هتلاقي الخيار في تفاصيل الطلب في حسابك (لطلبات الضيف: استخدم اللينك في إيميل التأكيد)."),
     "chg_address": ("Registered users who chose home delivery can change the delivery address from the order details in "
                     "their account, as long as the order status allows it.",
@@ -258,9 +299,9 @@ MSG: dict[str, tuple[str, str]] = {
 
     # ------------------------------------------------------ fees / payment
     "fees": ("Home delivery takes 2-12 working days and costs 89 EGP; drop point delivery costs 69 EGP; shipping to a "
-             "Zara store is free. Shipping is free for orders over 3,999 EGP, only for non-discounted items.",
+             "VELORA store is free. Shipping is free for orders over 3,999 EGP, only for non-discounted items.",
              "التوصيل للمنزل بياخد من 2 إلى 12 يوم عمل وتكلفته 89 جنيه؛ التوصيل لنقطة استلام (Drop Point) تكلفته 69 جنيه؛ "
-             "والشحن لفرع زارا مجاني. والشحن مجاني للطلبات اللي فوق 3,999 جنيه، للمنتجات غير المخفضة بس."),
+             "والشحن لفرع فيلورا مجاني. والشحن مجاني للطلبات اللي فوق 3,999 جنيه، للمنتجات غير المخفضة بس."),
     "fees_order": ("For your order, the shipping fee charged was {fee} EGP ({method}).",
                    "في طلبك، رسوم الشحن المحسوبة كانت {fee} جنيه ({method})."),
     "fees_order_cod": ("Your order also includes a payment-on-delivery fee of {cod} EGP.",
@@ -272,8 +313,8 @@ MSG: dict[str, tuple[str, str]] = {
 
     # ------------------------------------------------------- gaps / general
     "gap_store_address": ("I can't find the address of a store or office in the documents I have. You can use the store "
-                          "finder on the Zara website to find your nearest store.",
-                          "مش لاقي عنوان فرع أو مكتب في الوثائق اللي معايا. تقدر تستخدم Store Finder على موقع زارا عشان تلاقي أقرب فرع."),
+                          "finder on our website to find your nearest store.",
+                          "مش لاقي عنوان فرع أو مكتب في الوثائق اللي معايا. تقدر تستخدم Store Finder على موقعنا عشان تلاقي أقرب فرع."),
     "gap_sale_item_rules": ("Note: the policy documents I have don't say whether discounted (sale) items follow different "
                             "return or refund rules, so I can only share the general rules above. Customer service can "
                             "confirm this for you.",
@@ -301,6 +342,6 @@ STATUS_LABEL: dict[str, tuple[str, str]] = {
 DELIVERY_METHOD_LABEL: dict[str, tuple[str, str]] = {
     "Home Delivery": ("home delivery", "توصيل للمنزل"),
     "Drop Point Delivery": ("drop point delivery", "توصيل لنقطة استلام"),
-    "Ship to Zara Store": ("shipping to a Zara store", "شحن لفرع زارا"),
+    "Ship to Zara Store": ("shipping to a VELORA store", "شحن لفرع فيلورا"),
     "In-Store Purchase": ("in-store purchase", "شراء من المتجر"),
 }

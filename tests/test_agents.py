@@ -8,7 +8,7 @@ import pytest
 
 from src.agents import build_agents, run_agents
 from src.agents.complaint_analyzer import ComplaintAnalyzer
-from src.agents.customer_context import CustomerContextAgent, derive_facts
+from src.agents.customer_context import CustomerContextAgent
 from src.agents.keyword_retriever import KeywordRetriever
 from src.agents.response_validator import ResponseValidator
 
@@ -144,6 +144,15 @@ def test_question_not_in_documents_is_escalated(agents):
 def test_sale_items_gap_is_admitted(agents):
     s = run(agents, "Do you offer refunds for sale items?")
     assert "don't say whether discounted" in s["validation"]["final_response"]
+
+
+@pytest.mark.parametrize("question,condition", [
+    ("How do I get a refund?", "if you requested an online return"),
+    ("عايز أرجع المنتج", "لو طلبت الإرجاع أونلاين"),
+])
+def test_general_voucher_option_is_conditional(agents, question, condition):
+    state = run(agents, question)
+    assert condition in state["validation"]["final_response"]
 
 
 def test_general_question_without_order_asks_for_it(agents):

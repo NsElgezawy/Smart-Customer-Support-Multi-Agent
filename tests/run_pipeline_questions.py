@@ -2,7 +2,7 @@
 (workflow steps 18-19). Compare with the expected behaviour and mark Pass/Fail by hand (step 20).
 
 Run from the project root:  python -m tests.run_pipeline_questions
-Writes data/eval/pipeline_results.json (contains policy text: keep it out of git).
+Writes data/eval/pipeline_review.json (contains policy text: keep it out of git).
 """
 import json
 import sys
@@ -10,7 +10,7 @@ from pathlib import Path
 
 from src.pipeline import process_complaint
 
-OUT = Path(__file__).resolve().parents[1] / "data" / "eval" / "pipeline_results.json"
+OUT = Path(__file__).resolve().parents[1] / "data" / "eval" / "pipeline_review.json"
 CASES = [  # id, complaint, order_id
     ("T1", "My product arrived damaged. Can I get a refund?", None),
     ("T2", "How many days do I have to return an item?", None),
@@ -37,15 +37,19 @@ if hasattr(sys.stdout, "reconfigure"):
 results = []
 for cid, text, order in CASES:
     s = process_complaint(text, order_id=order)
+    if not s["valid"]:
+        raise RuntimeError(f"{cid}: {s['error']}")
     v, r, e = s["validation"], s["resolution"], s["evidence"]
     results.append({
         "id": cid, "complaint": text, "order_id": order, "intent": s["analysis"]["intent"],
+        "status": s["status"], "routing_reason": s["routing_reason"],
         "retriever": e["retriever"], "evidence_status": e["status"],
         "evidence": [{"chunk_id": p["chunk_id"], "origin": p["origin"], "score": p["score"]} for p in e["passages"]],
         "decision": r["decision"], "escalate": r["escalate"], "validation_passed": v["passed"],
         "action": v["action"], "requires_human_approval": v["requires_human_approval"], "issues": v["issues"],
-        "sources": [{"n": x["n"], "label": x["label"], "url": x["source_url"]} for x in r["sources"]],
-        "final_response": v["final_response"],
+        "sources": [{"n": x["n"], "label": x["label"], "url": x["source_url"], "chunk_id": x["chunk_id"]}
+                    for x in r["sources"] if s["status"] != "blocked"],
+        "final_response": s["final_response"],
     })
     print(f"{cid:11} intent={s['analysis']['intent']:22} evidence={e['status']:12} decision={r['decision']:16} "
           f"validation={'PASS' if v['passed'] else 'FAIL'}  cited={[x['n'] for x in r['sources']]}")
